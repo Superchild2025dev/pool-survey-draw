@@ -26,9 +26,10 @@ main {
   background: #fffaf1;
   box-shadow: 0 16px 54px #406f9b30;
 }
-.panel { padding: clamp(23px, 5vw, 52px); align-self: center; }
-h1 { font-size: clamp(1.7rem, 4vw, 2.45rem); line-height: 1.24; letter-spacing: -.07em; margin: 0 0 16px; }
-.eligibility { color: #42576a; font-size: .91rem; line-height: 1.6; margin: 0; }
+.panel { padding: clamp(23px, 5vw, 52px); align-self: center; container-type: inline-size; }
+h1 { font-size: clamp(1.1rem, 9.7cqi, 2rem); line-height: 1.24; letter-spacing: -.045em; margin: 0 0 16px; }
+h1 span { display: block; white-space: nowrap; }
+.eligibility { color: #42576a; font-size: .91rem; line-height: 1.6; margin: 0; word-break: keep-all; }
 form { display: grid; gap: 10px; margin-top: 25px; }
 form[hidden] { display: none; }
 label { font-weight: 700; }
@@ -66,7 +67,11 @@ button:disabled { opacity: .55; cursor: default; }
 <body>
 <main>
 <section class="panel">
-<h1>슈퍼차일드 2026년 종무식 추첨티켓에 응모하세요</h1>
+<h1>
+  <span>슈퍼차일드</span>
+  <span>2026년 종무식</span>
+  <span>추첨티켓에 응모하세요</span>
+</h1>
 <p class="eligibility">시상은 설문을 완료한 인원에 한정하여 진행됩니다</p>
 <form id="entry">
 <label for="name">이름</label>
@@ -125,6 +130,7 @@ form.addEventListener('submit', event => {
 </script>
 </body>
 </html>
+
 
 
 
