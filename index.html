@@ -62,6 +62,80 @@ button:disabled { opacity: .55; cursor: default; }
   .mascot { width: min(62%, 190px); border-radius: 22px; }
   .panel { padding: 21px 25px 30px; }
 }
+.scene { position: relative; isolation: isolate; }
+.raffle-prop {
+  position: absolute;
+  right: clamp(13px, 5%, 23px);
+  bottom: clamp(15px, 6%, 26px);
+  width: clamp(104px, 39%, 150px);
+  height: 88px;
+}
+.raffle-tin {
+  position: absolute;
+  z-index: 2;
+  inset: 5px 0 0;
+  display: grid;
+  place-items: center;
+  padding-top: 10px;
+  border: 2px solid #284d72;
+  border-radius: 13px 13px 22px 22px;
+  background: linear-gradient(#ffda95, #ffc46a);
+  color: #28405c;
+  font-weight: 750;
+  box-shadow: 0 5px 0 #284d7233;
+}
+.raffle-tin::before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: -5px;
+  right: -5px;
+  height: 18px;
+  border: 2px solid #284d72;
+  border-radius: 10px;
+  background: #ffedc0;
+}
+.raffle-tin::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 24%;
+  right: 24%;
+  height: 4px;
+  border-radius: 3px;
+  background: #284d72;
+}
+.raffle-ticket {
+  position: absolute;
+  z-index: 1;
+  top: 4px;
+  left: 50%;
+  width: 84px;
+  padding: 7px 3px;
+  border: 2px dashed #ba6556;
+  border-radius: 8px;
+  background: #fff9e8;
+  color: #83463d;
+  font-size: .78rem;
+  font-weight: 750;
+  text-align: center;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+.ticket-in .raffle-ticket {
+  animation: ticket-in 860ms both;
+}
+@keyframes ticket-in {
+  0% { transform: translate(-85%, -108px) rotate(-17deg); opacity: 0; }
+  20% { transform: translate(-77%, -101px) rotate(-13deg); opacity: 1; }
+  55% { transform: translate(-50%, -69px) rotate(-1deg); opacity: 1; }
+  83% { opacity: 1; }
+  100% { transform: translate(-50%, 15px) scale(.75); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticket-in .raffle-ticket { animation: none; }
+}
 </style>
 </head>
 <body>
@@ -82,6 +156,10 @@ button:disabled { opacity: .55; cursor: default; }
 </section>
 <div class="scene">
   <img class="mascot" src="./soochagom.png" width="384" height="408" alt="파란 물안경을 쓰고 윙크하는 슈차곰">
+  <div class="raffle-prop" aria-hidden="true">
+    <span class="raffle-ticket">추첨권</span>
+    <span class="raffle-tin">추첨통</span>
+  </div>
 </div>
 </main>
 <script>
@@ -155,6 +233,7 @@ form.addEventListener('submit', async event => {
     const result = await saveEntry(name);
     if (result !== 'accepted' && result !== 'duplicate') throw new Error('Unexpected registration result');
     try { localStorage.setItem(key + '-done', '1'); } catch {}
+    if (result === 'accepted') document.querySelector('.scene').classList.add('ticket-in');
     complete();
   } catch (error) {
     console.warn('Raffle storage could not confirm submission:', error.message);
@@ -167,6 +246,7 @@ form.addEventListener('submit', async event => {
 </script>
 </body>
 </html>
+
 
 
 
