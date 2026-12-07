@@ -15,11 +15,7 @@ button{border:0;background:#0c625a;color:white;font-weight:750;cursor:pointer}bu
 .box{position:absolute;bottom:22%;width:54%;height:33%;border-radius:13px 13px 26px 26px;background:linear-gradient(145deg,#fcf3c7,#e8bb68);box-shadow:0 19px 22px #002c3975;display:grid;place-items:center;font-size:1.33rem;font-weight:850;z-index:2}
 .lid{position:absolute;top:-9px;left:-6%;width:112%;height:24px;border-radius:10px;background:#ffe5a1;display:grid;place-items:center}.lid::after{content:"";width:56%;height:5px;border-radius:5px;background:#745128}
 .ticket{position:absolute;bottom:62%;max-width:75%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:2px dashed #bf6e41;border-radius:9px;background:#fff9e4;padding:9px 17px;font-weight:800;color:#763a29;transform:rotate(-12deg);box-shadow:0 8px 20px #003c49}
-.drop .ticket{animation:drop 850ms cubic-bezier(.5,.04,.62,.96) forwards}.drop .box{animation:bump 420ms 640ms both}
-@keyframes drop{45%{transform:translateY(-30px) rotate(7deg)}100%{transform:translateY(125px) rotate(0) scale(.67);opacity:0}}
-@keyframes bump{45%{transform:scale(1.06,.94)}}
 @media(max-width:640px){main{grid-template-columns:1fr}.scene{min-height:250px;grid-row:1}.box{bottom:19%}body{padding:14px}}
-@media(prefers-reduced-motion:reduce){.drop .ticket{animation:none;visibility:hidden}.drop .box{animation:none}}
 </style>
 
 <style>
@@ -50,17 +46,20 @@ button{background:#2970ad;border-radius:15px;box-shadow:0 4px 0 #1a5588}button:h
 .medal{width:28px;height:29px;left:76px;top:124px;display:grid;place-items:center;background:#70ace3;color:white;border:3px solid var(--ink);border-radius:33% 33% 48% 48%;font-weight:900}
 .paw{width:31px;height:33px;top:155px;left:42px;border:4px solid var(--ink);border-radius:50%;background:#fffdf8;z-index:3}.paw.right{left:108px}
 .bubble{position:absolute;border:2px solid #f9feff;border-radius:50%;background:#fff4;box-shadow:inset 3px 2px #fffa}.b1{width:23px;height:23px;left:13%;top:26%}.b2{width:13px;height:13px;left:19%;top:16%}.b3{width:29px;height:29px;right:14%;top:23%}.b4{width:13px;height:13px;right:11%;top:37%}
-.drop .ticket{z-index:3;animation-name:ticket-dip}.drop .bear{animation:cheer 530ms 560ms both}.drop .smile{display:none}.drop .mouth{display:block}
-@keyframes ticket-dip{30%{transform:translate(32px,-33px) rotate(10deg)}78%{opacity:1}100%{transform:translate(0,95px) rotate(0) scale(.55);opacity:0}}
-@keyframes cheer{0%,100%{transform:translateX(-50%)}42%{transform:translate(-50%,-27px) rotate(-7deg)}70%{transform:translate(-50%,-8px) rotate(5deg)}}
 @media(max-width:640px){main{max-width:440px}.scene{min-height:300px}.bear{bottom:31%;scale:.84;transform-origin:center bottom}.box{bottom:15%;height:26%}.panel{padding:21px 25px 30px}h1{margin-top:0}}
-@media(prefers-reduced-motion:reduce){.drop .bear,.drop .ticket{animation:none}}
+</style>
+<style>
+h1{font-size:clamp(1.75rem,4vw,2.45rem);line-height:1.24}
+.eligibility{font-size:.91rem;color:#42576a;margin:0}
+.bear{bottom:auto;top:50%;transform:translate(-50%,-52%) scale(1.3)}
+@media(max-width:640px){.scene{min-height:235px}.bear{scale:1;transform:translate(-50%,-53%)}}
 </style>
 </head>
 <body>
 <main>
 <section class="panel">
-<h1>추첨에 응모하기</h1>
+<h1>슈퍼차일드 2026년 종무식 추첨티켓에 응모하세요</h1>
+<p class="eligibility">시상은 설문을 완료한 인원에 한정하여 진행됩니다</p>
 <form id="entry">
 <label for="name">이름</label>
 <input id="name" name="name" autocomplete="name" placeholder="예: 김수영" maxlength="40" required>
@@ -76,8 +75,7 @@ button{background:#2970ad;border-radius:15px;box-shadow:0 4px 0 #1a5588}button:h
     <div class="goggles"><i class="lens"></i><i class="lens right"></i></div>
     <span class="medal">S</span><i class="paw"></i><i class="paw right"></i>
   </div>
-  <div class="ticket" hidden>응모권</div>
-  <div class="box"><div class="lid"></div><span>추첨함</span></div>
+
 </div>
 </main>
 <script>
@@ -117,10 +115,7 @@ form.addEventListener('submit', event => {
       return;
     }
     localStorage.setItem(key, JSON.stringify({ name, enteredAt: new Date().toISOString() }));
-    const ticket = document.querySelector('.ticket');
-    ticket.textContent = name;
-    ticket.hidden = false;
-    document.querySelector('.scene').classList.add('drop');
+
     complete();
   } catch {
     status.textContent = '응모를 저장하지 못했습니다.';
@@ -129,5 +124,6 @@ form.addEventListener('submit', event => {
 </script>
 </body>
 </html>
+
 
 
