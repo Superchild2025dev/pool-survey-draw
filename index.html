@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>수영장 설문 추첨</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:24px;background:#062335;color:#102e3a;font-family:system-ui,"Malgun Gothic",sans-serif}
+main{width:min(100%,850px);display:grid;grid-template-columns:1fr 1fr;border-radius:26px;overflow:hidden;background:#fffdf7;box-shadow:0 24px 80px #001621}
+.panel{padding:clamp(26px,5vw,54px);align-self:center}.label{color:#126b64;font-weight:750;letter-spacing:.08em;font-size:.83rem}
+h1{font-size:clamp(2rem,5vw,3rem);letter-spacing:-.075em;line-height:1.14;margin:12px 0 18px}p{line-height:1.65;color:#435c64}form{display:grid;gap:10px;margin-top:25px}label{font-weight:700}input,button{font:inherit;border-radius:12px;padding:13px 15px}input{width:100%;border:1px solid #678188;background:white}input:focus-visible,button:focus-visible{outline:3px solid #087e78;outline-offset:3px}
+button{border:0;background:#0c625a;color:white;font-weight:750;cursor:pointer}button:disabled{opacity:.55;cursor:default}#status{min-height:1.65rem;font-weight:650;margin-bottom:0}.error{color:#a52d27}.demo{font-size:.82rem;color:#795118}
+.scene{position:relative;min-height:360px;overflow:hidden;display:grid;place-items:center;background:repeating-linear-gradient(126deg,#0b716f 0 48px,#106e73 49px 97px);isolation:isolate}
+.scene::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,#77e5ca70,transparent 70%);z-index:-1}
+.box{position:absolute;bottom:22%;width:54%;height:33%;border-radius:13px 13px 26px 26px;background:linear-gradient(145deg,#fcf3c7,#e8bb68);box-shadow:0 19px 22px #002c3975;display:grid;place-items:center;font-size:1.33rem;font-weight:850;z-index:2}
+.lid{position:absolute;top:-9px;left:-6%;width:112%;height:24px;border-radius:10px;background:#ffe5a1;display:grid;place-items:center}.lid::after{content:"";width:56%;height:5px;border-radius:5px;background:#745128}
+.ticket{position:absolute;bottom:62%;max-width:75%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:2px dashed #bf6e41;border-radius:9px;background:#fff9e4;padding:9px 17px;font-weight:800;color:#763a29;transform:rotate(-12deg);box-shadow:0 8px 20px #003c49}
+.drop .ticket{animation:drop 850ms cubic-bezier(.5,.04,.62,.96) forwards}.drop .box{animation:bump 420ms 640ms both}
+@keyframes drop{45%{transform:translateY(-30px) rotate(7deg)}100%{transform:translateY(125px) rotate(0) scale(.67);opacity:0}}
+@keyframes bump{45%{transform:scale(1.06,.94)}}
+@media(max-width:640px){main{grid-template-columns:1fr}.scene{min-height:250px;grid-row:1}.box{bottom:19%}body{padding:14px}}
+@media(prefers-reduced-motion:reduce){.drop .ticket{animation:none;visibility:hidden}.drop .box{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<section class="panel">
+<div class="label">수영장 설문조사</div>
+<h1>추첨에 응모하기</h1>
+<p>설문에 참여해 주셔서 감사합니다.<br>이름을 입력하면 응모권이 추첨함에 들어갑니다.</p>
+<p class="demo" id="demo" hidden>미리보기 · 이 응모는 실제 명단에 저장되지 않습니다.</p>
+<form id="entry">
+<label for="name">이름</label>
+<input id="name" name="name" autocomplete="name" placeholder="예: 김수영" maxlength="40" required>
+<button id="submit" disabled>응모권 넣기</button>
+</form>
+<p id="status" role="status" aria-live="polite"></p>
+</section>
+<div class="scene" aria-hidden="true"><div class="ticket">응모권</div><div class="box"><div class="lid"></div><span>추첨함</span></div></div>
+</main>
+<script>
+const form = document.querySelector('#entry');
+const nameInput = document.querySelector('#name');
+const button = document.querySelector('#submit');
+const status = document.querySelector('#status');
+const scene = document.querySelector('.scene');
+const server = globalThis.google?.script?.run;
+const demo = !server && (location.protocol === 'file:' || new URLSearchParams(location.search).get('preview') === '1');
+const key = 'pool-draw-v1-' + (demo ? 'preview' : 'live');
+let browserId;
+let busy = false;
+
+function message(value, error = false) {
+  status.textContent = value;
+  status.classList.toggle('error', error);
+}
+function complete(already) {
+  button.disabled = true;
+  nameInput.disabled = true;
+  button.textContent = '응모 완료';
+  message(already ? '이 브라우저에서는 이미 응모하셨습니다.' : '응모권이 추첨함에 들어갔습니다!');
+}
+function initialize() {
+  if (!server && !demo) {
+    message('응모 사이트를 준비 중입니다.', true);
+    return;
+  }
+  document.querySelector('#demo').hidden = !demo;
+  try {
+    browserId = localStorage.getItem(key);
+    if (!browserId) {
+      browserId = crypto.randomUUID();
+      localStorage.setItem(key, browserId);
+    }
+    if (localStorage.getItem(key + '-done')) complete(true);
+    else button.disabled = false;
+  } catch {
+    message('브라우저 저장 공간을 사용할 수 없어 응모를 진행할 수 없습니다.', true);
+  }
+}
+function register(name) {
+  if (demo) return Promise.resolve('accepted');
+  return new Promise((resolve, reject) => {
+    server.withSuccessHandler(resolve).withFailureHandler(reject).registerEntry(browserId, name);
+  });
+}
+window.addEventListener('storage', event => {
+  if (event.key === key + '-done' && event.newValue) complete(true);
+});
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (busy || button.disabled) return;
+  const name = nameInput.value.trim();
+  if (!name) {
+    message('이름을 입력해 주세요.', true);
+    nameInput.focus();
+    return;
+  }
+  busy = true;
+  button.disabled = true;
+  nameInput.disabled = true;
+  message('응모권을 등록하고 있습니다.');
+  try {
+    const result = await register(name);
+    if (result !== 'accepted' && result !== 'duplicate') throw new Error('Unexpected result');
+    try { localStorage.setItem(key + '-done', '1'); } catch {}
+    if (result === 'accepted') {
+      document.querySelector('.ticket').textContent = name;
+      scene.classList.add('drop');
+    }
+    complete(result === 'duplicate');
+  } catch {
+    if (button.textContent !== '응모 완료') {
+      message('등록 결과를 확인하지 못했습니다. 다시 눌러 주세요.', true);
+      button.disabled = false;
+      nameInput.disabled = false;
+    }
+  } finally {
+    busy = false;
+  }
+});
+initialize();
+</script>
+</body>
+</html>
