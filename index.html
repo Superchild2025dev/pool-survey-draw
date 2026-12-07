@@ -63,6 +63,9 @@ button:disabled { opacity: .55; cursor: default; }
   .panel { padding: 21px 25px 30px; }
 }
 </style>
+<script>
+if (location.hostname === 'superchild2025dev.github.io') location.replace("https://script.google.com/macros/s/AKfycbyUW0ijMWtKtbofEpRMuJZ6bzdJSSU17S1Eyd_HFbOjVN1Y-F-uFiEoCDkiHqMDhxLxTw/exec");
+</script>
 </head>
 <body>
 <main>
@@ -73,6 +76,7 @@ button:disabled { opacity: .55; cursor: default; }
   <span>추첨티켓에 응모하세요</span>
 </h1>
 <p class="eligibility">시상은 설문을 완료한 인원에 한정하여 진행됩니다</p>
+<noscript><p><a href="https://script.google.com/macros/s/AKfycbyUW0ijMWtKtbofEpRMuJZ6bzdJSSU17S1Eyd_HFbOjVN1Y-F-uFiEoCDkiHqMDhxLxTw/exec">응모 페이지 열기</a></p></noscript>
 <form id="entry">
 <label for="name">이름</label>
 <input id="name" name="name" autocomplete="name" placeholder="예: 김수영" maxlength="40" required>
@@ -81,50 +85,71 @@ button:disabled { opacity: .55; cursor: default; }
 <p id="status" role="status" aria-live="polite"></p>
 </section>
 <div class="scene">
-  <img class="mascot" src="./soochagom.png" width="384" height="408" alt="파란 물안경을 쓰고 윙크하는 슈차곰">
+  <img class="mascot" src="https://superchild2025dev.github.io/pool-survey-draw/soochagom.png" width="384" height="408" alt="파란 물안경을 쓰고 윙크하는 슈차곰">
 </div>
 </main>
 <script>
-const key = 'pool-draw-entry';
+const key = 'superchild-2026-raffle';
 const form = document.querySelector('#entry');
 const input = document.querySelector('#name');
 const button = document.querySelector('#submit');
 const status = document.querySelector('#status');
+let browserId;
 
 function complete() {
   form.hidden = true;
   status.textContent = '응모 완료';
 }
 
-try {
-  if (localStorage.getItem(key)) complete();
-  else button.disabled = false;
-} catch {
-  status.textContent = '브라우저 저장 공간을 사용할 수 없습니다.';
+function initialize() {
+  if (localStorage.getItem(key + '-done')) {
+    complete();
+    return;
+  }
+  browserId = localStorage.getItem(key);
+  if (!browserId) {
+    browserId = crypto.randomUUID();
+    localStorage.setItem(key, browserId);
+  }
+  button.disabled = false;
 }
 
+(async () => {
+  try {
+    if (navigator.locks) await navigator.locks.request(key, initialize);
+    else initialize();
+  } catch {
+    status.textContent = '브라우저 저장 공간을 사용할 수 없습니다.';
+  }
+})();
+
 window.addEventListener('storage', event => {
-  if (event.key === key && event.newValue) complete();
+  if (event.key === key + '-done' && event.newValue) complete();
 });
 
-form.addEventListener('submit', event => {
+form.addEventListener('submit', async event => {
   event.preventDefault();
+  if (form.hidden || button.disabled) return;
   const name = input.value.trim();
   if (!name) {
     status.textContent = '이름을 입력해 주세요.';
     input.focus();
     return;
   }
+  button.disabled = true;
+  status.textContent = '응모를 저장하는 중입니다.';
   try {
-    if (localStorage.getItem(key)) {
-      complete();
-      return;
-    }
-    localStorage.setItem(key, JSON.stringify({ name, enteredAt: new Date().toISOString() }));
-
+    const result = await new Promise((resolve, reject) => {
+      google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).registerEntry(browserId, name);
+    });
+    if (result !== 'accepted' && result !== 'duplicate') throw new Error('Unexpected registration result');
+    try { localStorage.setItem(key + '-done', '1'); } catch {}
     complete();
   } catch {
-    status.textContent = '응모를 저장하지 못했습니다.';
+    if (!form.hidden) {
+      status.textContent = '저장 결과를 확인하지 못했습니다. 다시 눌러 주세요.';
+      button.disabled = false;
+    }
   }
 });
 </script>
