@@ -34,3 +34,16 @@ function registerEntry(browserId, name) {
     lock.releaseLock();
   }
 }
+
+function doPost(event) {
+  let result = 'error';
+  try {
+    const { browserId, name } = JSON.parse(event.postData.contents);
+    result = registerEntry(browserId, name);
+  } catch (error) {
+    console.error(error.message);
+  }
+  return ContentService.createTextOutput(JSON.stringify({ result }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+

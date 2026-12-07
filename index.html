@@ -63,9 +63,6 @@ button:disabled { opacity: .55; cursor: default; }
   .panel { padding: 21px 25px 30px; }
 }
 </style>
-<script>
-if (location.hostname === 'superchild2025dev.github.io') location.replace("https://script.google.com/macros/s/AKfycbyUW0ijMWtKtbofEpRMuJZ6bzdJSSU17S1Eyd_HFbOjVN1Y-F-uFiEoCDkiHqMDhxLxTw/exec");
-</script>
 </head>
 <body>
 <main>
@@ -76,7 +73,6 @@ if (location.hostname === 'superchild2025dev.github.io') location.replace("https
   <span>추첨티켓에 응모하세요</span>
 </h1>
 <p class="eligibility">시상은 설문을 완료한 인원에 한정하여 진행됩니다</p>
-<noscript><p><a href="https://script.google.com/macros/s/AKfycbyUW0ijMWtKtbofEpRMuJZ6bzdJSSU17S1Eyd_HFbOjVN1Y-F-uFiEoCDkiHqMDhxLxTw/exec">응모 페이지 열기</a></p></noscript>
 <form id="entry">
 <label for="name">이름</label>
 <input id="name" name="name" autocomplete="name" placeholder="예: 김수영" maxlength="40" required>
@@ -85,10 +81,11 @@ if (location.hostname === 'superchild2025dev.github.io') location.replace("https
 <p id="status" role="status" aria-live="polite"></p>
 </section>
 <div class="scene">
-  <img class="mascot" src="https://superchild2025dev.github.io/pool-survey-draw/soochagom.png" width="384" height="408" alt="파란 물안경을 쓰고 윙크하는 슈차곰">
+  <img class="mascot" src="./soochagom.png" width="384" height="408" alt="파란 물안경을 쓰고 윙크하는 슈차곰">
 </div>
 </main>
 <script>
+const endpoint = 'https://script.google.com/macros/s/AKfycbyUW0ijMWtKtbofEpRMuJZ6bzdJSSU17S1Eyd_HFbOjVN1Y-F-uFiEoCDkiHqMDhxLxTw/exec';
 const key = 'superchild-2026-raffle';
 const form = document.querySelector('#entry');
 const input = document.querySelector('#name');
@@ -127,6 +124,22 @@ window.addEventListener('storage', event => {
   if (event.key === key + '-done' && event.newValue) complete();
 });
 
+async function saveEntry(name) {
+  if (globalThis.google?.script?.run) {
+    return new Promise((resolve, reject) => {
+      google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).registerEntry(browserId, name);
+    });
+  }
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    credentials: 'omit',
+    body: JSON.stringify({ browserId, name }),
+    signal: AbortSignal.timeout(25000)
+  });
+  if (!response.ok) throw new Error('Save request failed');
+  return (await response.json()).result;
+}
+
 form.addEventListener('submit', async event => {
   event.preventDefault();
   if (form.hidden || button.disabled) return;
@@ -139,13 +152,12 @@ form.addEventListener('submit', async event => {
   button.disabled = true;
   status.textContent = '응모를 저장하는 중입니다.';
   try {
-    const result = await new Promise((resolve, reject) => {
-      google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).registerEntry(browserId, name);
-    });
+    const result = await saveEntry(name);
     if (result !== 'accepted' && result !== 'duplicate') throw new Error('Unexpected registration result');
     try { localStorage.setItem(key + '-done', '1'); } catch {}
     complete();
-  } catch {
+  } catch (error) {
+    console.warn('Raffle storage could not confirm submission:', error.message);
     if (!form.hidden) {
       status.textContent = '저장 결과를 확인하지 못했습니다. 다시 눌러 주세요.';
       button.disabled = false;
@@ -155,6 +167,8 @@ form.addEventListener('submit', async event => {
 </script>
 </body>
 </html>
+
+
 
 
 
